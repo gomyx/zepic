@@ -1,38 +1,26 @@
 # zepic
 
-zepic: point it at your geographic coordinates, get a list of point trace findings, nothing more.
+The zepic CLI is a GPS track validator that scans latitude/longitude files and lists any problems it detects.
 
-zepic - point trace for geographic coordinates, in Python
+zepic: a waypoint path checker for lat/lon data
 
+## Why it exists
 
-## Documentation
+The problem looks settled, but it is not: WGS84 and web mercator values resemble each other without being swappable, and shapes spanning the 180th meridian call for extra care.
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about point trace
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/gomyx/zepic/releases) and [wiki](https://github.com/gomyx/zepic/wiki)
-
-## Motivation
-
-It is easy to assume this is solved. It is not: WGS84 and web mercator coordinates look alike but are not interchangeable, while polygons that cross the antimeridian need special handling.
-
-## Getting it
+## Setup
 
 ```sh
 pip install git+https://github.com/gomyx/zepic
 ```
+One stdlib-only file for Python 3.10+.
 
-Single file, standard library only. Works on Python 3.10 or newer.
-
-## Running it
+## How to invoke
 
 ```sh
 python -m zepic sample.geo
 ```
-
-From code:
+As a library:
 
 ```python
 from main import run
@@ -40,49 +28,48 @@ from main import run
 code = run(["--fail-fast", "sample.geo"])
 raise SystemExit(code)
 ```
+Return codes: 0 all good, 1 problems, 2 input not readable.
 
-Exit codes: 0 clean, 1 findings, 2 unreadable input.
+## Command options
 
-## Flags
-
-| Option | Effect |
+| Switch | Behaviour |
 |---|---|
-| `--format ndjson` | one JSON object per finding |
-| `--limit N` | inspect at most N points |
-| `--fail-fast` | stop at the first finding |
+| `--format ndjson` | one JSON record per problem |
+| `--limit N` | examine no more than N points |
+| `--fail-fast` | halt on the earliest problem |
 
-## What it catches
+## Checks performed
 
-- GeoJSON puts longitude before latitude, the reverse of most maps.
-- Degrees-minutes-seconds strings use several symbol conventions.
-- Distance on a sphere is not Euclidean; haversine is the usual approximation.
-- Ring winding order matters in GeoJSON RFC 7946.
+- Unlike the majority of maps, GeoJSON lists longitude first and latitude second.
+- There is more than one symbol style for writing degrees, minutes and seconds.
+- Measuring across a globe differs from flat-plane geometry, so haversine is normally used as the estimate.
+- Under RFC 7946, the direction a GeoJSON ring is wound is significant.
 
-## Questions
+## Common queries
 
-**Will it modify my geographic coordinates?**
-No. `--write` creates a separate file and leaves the original alone.
+**Does it alter my source data?**
+It does not. With `--write`, output goes to a new file and the source stays untouched.
 
-**Is the ordering deterministic?**
-Findings are ordered by position, then by rule name.
+**Is report order repeatable?**
+Results are sorted by location first and rule name second.
 
-**Does it work in pipelines?**
-That is the main use. Check the exit code, or parse the ndjson.
+**Can it sit in a shell pipeline?**
+That is its primary purpose. Test the return code or read the ndjson records.
 
 
-## Known gaps
+## Limitations
 
-Speed is secondary to correct, repeatable results.
+Accuracy and repeatability come ahead of raw speed.
 
-## Helping out
+## Contributing
 
-Patches with a fixture are easy to merge.
+A fix that ships with sample input is simple to accept.
 
-## Notes on geographic coordinates
+## Background on coordinate data
 
-WGS84 and web mercator coordinates look alike but are not interchangeable. Polygons that cross the antimeridian need special handling. GeoJSON puts longitude before latitude, the reverse of most maps. Degrees-minutes-seconds strings use several symbol conventions. Distance on a sphere is not Euclidean; haversine is the usual approximation. Ring winding order matters in GeoJSON RFC 7946.
+WGS84 and web mercator values resemble each other, yet one cannot stand in for the other. Shapes spanning the 180th meridian call for extra care. Unlike the majority of maps, GeoJSON lists longitude first. There is more than one symbol style for degrees, minutes and seconds. Measuring across a globe differs from flat-plane geometry, so haversine is normally used. Under RFC 7946, GeoJSON ring direction is significant.
 
-## Sample output
+## Example output
 
 ```
 zepic [pass] point #1: WGS84 and web mercator coordinates look alike but are not in
@@ -95,15 +82,23 @@ zepic [repair] point #7: WGS84 and web mercator coordinates look alike but are n
 zepic [pass] point #8: polygons that cross the antimeridian need special handling
 zepic [repair] point #9: GeoJSON puts longitude before latitude, the reverse of most 
 ```
+## How it is tested
 
-## Tests
+In tests/, each check has a sample and expected report, compared exactly. Every repaired defect adds one.
 
-Each rule has a fixture under tests/ and an expected report; the runner diffs them exactly. A fixed bug gets a new fixture.
+## Design decisions
 
-## Choices made
+Checking is rigorous unless you relax it with switches. Results come out sorted and repeatable. Unclear cases are surfaced instead of guessed at.
 
-Strict by default, with flags to loosen. Output is ordered and reproducible. Ambiguity is reported, never guessed.
+## Release history
 
-## History
+- v0.1.0: first tagged version.
 
-- v0.1.0: initial tagged release.
+## Further reading
+
+- [How to use it](./USAGE.md): switches and return codes
+- [How it is built](./DESIGN.md): scope and report format
+- [Questions people ask](./FAQ.md): answers about point tracing
+- [Release notes](./CHANGELOG.md): per-version differences
+- [Worked samples](./EXAMPLES.md): inputs with their output
+- [Downloads](https://github.com/gomyx/zepic/releases) plus the [project wiki](https://github.com/gomyx/zepic/wiki)
